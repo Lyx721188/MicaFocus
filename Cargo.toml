@@ -1,6 +1,6 @@
 [package]
 name = "micafocus"
-version = "0.1.1"
+version = "0.2.0"
 edition = "2024"
 rust-version = "1.88"
 publish = false
@@ -13,7 +13,7 @@ portable = ["naui-winui3/self-contained"]
 [dependencies]
 naui-winui3 = "=0.21.0"
 windows-core = "0.62"
-windows = { version = "0.62", features = ["Foundation"] }
+windows = { version = "0.62", features = ["Foundation", "UI_Composition", "System", "Win32_System_WinRT"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 

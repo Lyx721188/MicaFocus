@@ -7,16 +7,24 @@ use windows_sys::{
         Graphics::{Dwm::*, Gdi::*},
         System::Threading::*,
         UI::{
-            Accessibility::*, Controls::Dialogs::*, HiDpi::GetDpiForWindow,
-            Input::KeyboardAndMouse::*, Shell::*, WindowsAndMessaging::*,
+            Accessibility::*,
+            Controls::Dialogs::*,
+            HiDpi::{GetDpiForMonitor, GetDpiForWindow, MDT_EFFECTIVE_DPI},
+            Input::KeyboardAndMouse::*,
+            Shell::*,
+            WindowsAndMessaging::*,
         },
     },
     core::w,
 };
 
 const REFRESH: u32 = WM_APP + 103;
+const FOLLOW: u32 = WM_APP + 104;
 const STOP_KEY: i32 = 0x4D46;
-thread_local! { static MAIN: Cell<HWND> = const { Cell::new(null_mut()) }; }
+thread_local! {
+    static MAIN: Cell<HWND> = const { Cell::new(null_mut()) };
+    static PENDING_SCAN: Cell<bool> = const { Cell::new(false) };
+}
 
 pub fn show_main() {
     MAIN.with(|main| unsafe {
@@ -102,7 +110,12 @@ unsafe extern "system" fn main_proc(
                 return 0;
             }
             REFRESH => {
+                PENDING_SCAN.with(|pending| pending.set(false));
                 crate::ui::refresh();
+                return 0;
+            }
+            FOLLOW => {
+                crate::ui::follow(l as HWND);
                 return 0;
             }
             WM_GETMINMAXINFO => {
@@ -126,27 +139,64 @@ unsafe extern "system" fn main_proc(
 
 // OUTOFCONTEXT callbacks are delivered to the registering UI thread.
 // Post a message so the hook never calls XAML or manipulates z-order reentrantly.
-unsafe extern "system" fn foreground(
+unsafe extern "system" fn window_event(
     _: HWINEVENTHOOK,
-    _: u32,
-    _: HWND,
-    _: i32,
-    _: i32,
+    event: u32,
+    hwnd: HWND,
+    object: i32,
+    child: i32,
     _: u32,
     _: u32,
 ) {
+    if hwnd.is_null() || object != OBJID_WINDOW || child != 0 {
+        return;
+    }
     MAIN.with(|main| unsafe {
-        PostMessageW(main.get(), REFRESH, 0, 0);
+        let main = main.get();
+        if main.is_null() {
+            return;
+        }
+        // Ignore scrolling, menu and caret events inside a top-level app.
+        if event != EVENT_OBJECT_DESTROY && GetAncestor(hwnd, GA_ROOT) != hwnd {
+            return;
+        }
+        if event == EVENT_OBJECT_LOCATIONCHANGE {
+            // Re-read geometry on arrival. Even coalesced move events then use the latest position.
+            PostMessageW(main, FOLLOW, 0, hwnd as isize);
+        } else if !PENDING_SCAN.with(|p| p.replace(true)) && PostMessageW(main, REFRESH, 0, 0) == 0
+        {
+            PENDING_SCAN.with(|p| p.set(false));
+        }
     });
 }
 
 pub struct Watch {
     hwnd: HWND,
-    hook: HWINEVENTHOOK,
+    hooks: Vec<HWINEVENTHOOK>,
     pub hotkey: Option<&'static str>,
 }
 
 impl Watch {
+    /// Exercise the same move callback in the smoke test, restricted to our own PID.
+    pub fn test_moves() -> Self {
+        let hook = unsafe {
+            SetWinEventHook(
+                EVENT_OBJECT_LOCATIONCHANGE,
+                EVENT_OBJECT_LOCATIONCHANGE,
+                null_mut(),
+                Some(window_event),
+                std::process::id(),
+                0,
+                WINEVENT_OUTOFCONTEXT,
+            )
+        };
+        Self {
+            hwnd: null_mut(),
+            hooks: vec![hook],
+            hotkey: None,
+        }
+    }
+
     pub fn start(hwnd: HWND) -> Self {
         unsafe {
             let hotkey = [
@@ -164,16 +214,32 @@ impl Watch {
                 (RegisterHotKey(hwnd, STOP_KEY, mods | MOD_NOREPEAT, 'Q' as u32) != 0)
                     .then_some(label)
             });
-            let hook = SetWinEventHook(
-                EVENT_SYSTEM_FOREGROUND,
-                EVENT_SYSTEM_FOREGROUND,
-                null_mut(),
-                Some(foreground),
-                0,
-                0,
-                WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS,
-            );
-            Self { hwnd, hook, hotkey }
+            let hooks = [
+                (EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND),
+                (EVENT_SYSTEM_MOVESIZESTART, EVENT_SYSTEM_MOVESIZEEND),
+                (EVENT_SYSTEM_MINIMIZESTART, EVENT_SYSTEM_MINIMIZEEND),
+                (EVENT_OBJECT_DESTROY, EVENT_OBJECT_HIDE),
+                (EVENT_OBJECT_LOCATIONCHANGE, EVENT_OBJECT_LOCATIONCHANGE),
+            ]
+            .into_iter()
+            .map(|(start, end)| {
+                SetWinEventHook(
+                    start,
+                    end,
+                    null_mut(),
+                    Some(window_event),
+                    0,
+                    0,
+                    WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS,
+                )
+            })
+            .filter(|hook| !hook.is_null())
+            .collect();
+            Self {
+                hwnd,
+                hooks,
+                hotkey,
+            }
         }
     }
 }
@@ -181,9 +247,10 @@ impl Watch {
 impl Drop for Watch {
     fn drop(&mut self) {
         unsafe {
-            if !self.hook.is_null() {
-                UnhookWinEvent(self.hook);
+            for hook in self.hooks.drain(..) {
+                UnhookWinEvent(hook);
             }
+            PENDING_SCAN.with(|p| p.set(false));
             if self.hotkey.is_some() {
                 UnregisterHotKey(self.hwnd, STOP_KEY);
             }
@@ -198,6 +265,86 @@ pub struct Target {
     pub name: String,
     pub rect: RECT,
     pub minimized: bool,
+}
+
+/// Client and DWM rectangles are in physical screen pixels (the app is PMv2).
+/// Native frames already exclude the caption. Custom chrome (Chromium, WinUI)
+/// often has a full-window client, so keep a real grab strip in that case too.
+fn content_rect(frame: RECT, client: RECT, scale: u32, resizable: bool) -> Option<RECT> {
+    let height = frame.bottom - frame.top;
+    let width = frame.right - frame.left;
+    if width < 32 || height < 32 {
+        return None;
+    }
+    let caption = ((32 * scale as i32 + 48) / 96).min(height / 2);
+    let border = if resizable {
+        ((3 * scale as i32 + 48) / 96).min(width / 8)
+    } else {
+        0
+    };
+    let rect = RECT {
+        left: client.left.max(frame.left + border),
+        top: client.top.max(frame.top + caption),
+        right: client.right.min(frame.right - border),
+        bottom: client.bottom.min(frame.bottom - border),
+    };
+    (rect.right > rect.left && rect.bottom > rect.top).then_some(rect)
+}
+
+pub fn bounds(hwnd: HWND) -> Option<RECT> {
+    unsafe {
+        if IsWindowVisible(hwnd) == 0 || IsIconic(hwnd) != 0 {
+            return None;
+        }
+        let mut info = WINDOWINFO {
+            cbSize: size_of::<WINDOWINFO>() as u32,
+            ..Default::default()
+        };
+        if GetWindowInfo(hwnd, &mut info) == 0 {
+            return None;
+        }
+        let mut frame = RECT::default();
+        if DwmGetWindowAttribute(
+            hwnd,
+            DWMWA_EXTENDED_FRAME_BOUNDS as u32,
+            (&mut frame as *mut RECT).cast(),
+            size_of::<RECT>() as u32,
+        ) < 0
+        {
+            frame = info.rcWindow;
+        }
+        let monitor = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
+        let (mut dx, mut dy) = (96, 96);
+        if GetDpiForMonitor(monitor, MDT_EFFECTIVE_DPI, &mut dx, &mut dy) < 0 {
+            dx = GetDpiForWindow(hwnd).max(96);
+        }
+        content_rect(
+            frame,
+            info.rcClient,
+            dx,
+            info.dwStyle & WS_THICKFRAME != 0 && info.dwStyle & WS_MAXIMIZE == 0,
+        )
+    }
+}
+
+fn moving(hwnd: HWND) -> bool {
+    unsafe {
+        let button = if GetSystemMetrics(SM_SWAPBUTTON) != 0 {
+            VK_RBUTTON
+        } else {
+            VK_LBUTTON
+        };
+        if GetAsyncKeyState(button as i32) < 0 {
+            return true;
+        }
+        let mut gui = GUITHREADINFO {
+            cbSize: size_of::<GUITHREADINFO>() as u32,
+            ..Default::default()
+        };
+        let thread = GetWindowThreadProcessId(hwnd, null_mut());
+        GetGUIThreadInfo(thread, &mut gui) != 0
+            && (gui.flags & GUI_INMOVESIZE != 0 || gui.hwndMoveSize == hwnd)
+    }
 }
 
 fn process(hwnd: HWND) -> u32 {
@@ -328,7 +475,17 @@ pub fn windows(include_minimized: bool) -> Vec<Target> {
                 return None;
             }
             let class = class_name(hwnd);
-            if style & WS_EX_TOOLWINDOW != 0 && class != "#32770" && GetForegroundWindow() != hwnd {
+            if style & WS_EX_TOOLWINDOW != 0 && class != "#32770" && style & WS_EX_APPWINDOW == 0 {
+                return None;
+            }
+            // Transparent shell hosts and frameless desktop helpers can span
+            // an entire monitor without representing an application window.
+            let normal = GetWindowLongPtrW(hwnd, GWL_STYLE) as u32;
+            if class != "#32770"
+                && style & WS_EX_APPWINDOW == 0
+                && normal & (WS_CAPTION | WS_THICKFRAME | WS_SYSMENU) == 0
+                && (GetWindowTextLengthW(hwnd) == 0 || style & WS_EX_LAYERED != 0)
+            {
                 return None;
             }
             let name = app_name(hwnd, pid, &mut names)?;
@@ -340,19 +497,11 @@ pub fn windows(include_minimized: bool) -> Vec<Target> {
             {
                 return None;
             }
-            let mut rect = RECT::default();
-            if DwmGetWindowAttribute(
-                hwnd,
-                DWMWA_EXTENDED_FRAME_BOUNDS as u32,
-                (&mut rect as *mut RECT).cast(),
-                size_of::<RECT>() as u32,
-            ) < 0
-            {
-                GetWindowRect(hwnd, &mut rect);
-            }
-            if !minimized && (rect.right - rect.left < 24 || rect.bottom - rect.top < 24) {
-                return None;
-            }
+            let rect = if minimized {
+                RECT::default()
+            } else {
+                bounds(hwnd)?
+            };
             Some(Target {
                 hwnd,
                 pid,
@@ -417,12 +566,10 @@ impl Target {
                     return false;
                 }
             }
-            if GetForegroundWindow() == self.hwnd {
-                // Windows can decline a foreground transfer. Minimize only the
-                // actively selected blocked window if it would otherwise keep input.
-                if SetForegroundWindow(shield) == 0 && GetForegroundWindow() == self.hwnd {
-                    ShowWindowAsync(self.hwnd, SW_MINIMIZE);
-                }
+            if GetForegroundWindow() == self.hwnd && !moving(self.hwnd) {
+                // Do not steal capture during move/size or minimize an app the
+                // user has just dragged. The periodic scan can retry focus.
+                SetForegroundWindow(shield);
             }
             true
         }
@@ -432,6 +579,42 @@ impl Target {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn custom_maximized_frame_keeps_a_drag_strip_at_high_dpi() {
+        let screen = RECT {
+            left: 0,
+            top: 0,
+            right: 2880,
+            bottom: 1704,
+        };
+        let client = RECT {
+            left: -8,
+            top: -8,
+            right: 2888,
+            bottom: 1712,
+        };
+        let r = content_rect(screen, client, 192, false).unwrap();
+        assert_eq!((r.left, r.top, r.right, r.bottom), (0, 64, 2880, 1704));
+    }
+    #[test]
+    fn native_caption_and_resize_edges_survive_on_left_monitor() {
+        let frame = RECT {
+            left: -1600,
+            top: 200,
+            right: -910,
+            bottom: 710,
+        };
+        let client = RECT {
+            left: -1595,
+            top: 246,
+            right: -915,
+            bottom: 705,
+        };
+        let r = content_rect(frame, client, 120, true).unwrap();
+        assert_eq!((r.left, r.top, r.right, r.bottom), (-1595, 246, -915, 705));
+        let r = content_rect(frame, frame, 192, true).unwrap();
+        assert_eq!((r.left, r.top, r.right, r.bottom), (-1594, 264, -916, 704));
+    }
     #[test]
     fn desktop_and_recovery_remain_accessible() {
         assert!(shell_or_recovery("explorer.exe", "Shell_TrayWnd"));

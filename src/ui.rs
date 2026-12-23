@@ -79,6 +79,13 @@ pub fn refresh() {
     update(Controller::tick);
 }
 
+pub fn follow(target: HWND) {
+    update(|ui| {
+        ui.shields.follow(target);
+        Ok(())
+    });
+}
+
 pub fn stop() {
     PENDING_STOP.with(|flag| flag.set(true));
     refresh();
