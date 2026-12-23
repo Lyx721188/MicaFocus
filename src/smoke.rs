@@ -99,6 +99,7 @@ impl Probe {
         let target = self.target.hwnd;
         let layout_ready = root.IsLoaded()?
             && root.ActualWidth()? > 0.
+            && find::<Grid>(root, "Caption")?.ActualWidth()? > 140.
             && masks.dimensions(target).is_none_or(|width| width > 0.);
         if !layout_ready {
             self.waiting += 1;

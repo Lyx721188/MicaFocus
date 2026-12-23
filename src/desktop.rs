@@ -143,18 +143,27 @@ unsafe extern "system" fn foreground(
 pub struct Watch {
     hwnd: HWND,
     hook: HWINEVENTHOOK,
-    pub hotkey: bool,
+    pub hotkey: Option<&'static str>,
 }
 
 impl Watch {
     pub fn start(hwnd: HWND) -> Self {
         unsafe {
-            let hotkey = RegisterHotKey(
-                hwnd,
-                STOP_KEY,
-                MOD_CONTROL | MOD_ALT | MOD_NOREPEAT,
-                'Q' as u32,
-            ) != 0;
+            let hotkey = [
+                (
+                    MOD_CONTROL | MOD_ALT,
+                    "按 Ctrl + Alt + Q 可立即结束本次专注，也可以关闭 MicaFocus。",
+                ),
+                (
+                    MOD_CONTROL | MOD_ALT | MOD_SHIFT,
+                    "按 Ctrl + Alt + Shift + Q 可立即结束本次专注，也可以关闭 MicaFocus。",
+                ),
+            ]
+            .into_iter()
+            .find_map(|(mods, label)| {
+                (RegisterHotKey(hwnd, STOP_KEY, mods | MOD_NOREPEAT, 'Q' as u32) != 0)
+                    .then_some(label)
+            });
             let hook = SetWinEventHook(
                 EVENT_SYSTEM_FOREGROUND,
                 EVENT_SYSTEM_FOREGROUND,
@@ -175,7 +184,7 @@ impl Drop for Watch {
             if !self.hook.is_null() {
                 UnhookWinEvent(self.hook);
             }
-            if self.hotkey {
+            if self.hotkey.is_some() {
                 UnregisterHotKey(self.hwnd, STOP_KEY);
             }
         }

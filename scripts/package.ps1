@@ -20,6 +20,8 @@ $null = New-Item -ItemType Directory -Path $folder
 Copy-Item -LiteralPath (Join-Path $profilePath 'micafocus.exe') -Destination (Join-Path $folder 'MicaFocus.exe')
 Get-ChildItem -LiteralPath $runtime -Force | Copy-Item -Destination $folder -Recurse
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot '../README.md') -Destination $folder
+$docs = New-Item -ItemType Directory -Path (Join-Path $folder 'docs')
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot '../docs/preview.png') -Destination $docs.FullName
 $zip = Join-Path $OutputDir 'MicaFocus-win-x64.zip'
 [IO.Compression.ZipFile]::CreateFromDirectory((Resolve-Path -LiteralPath $folder).Path, [IO.Path]::GetFullPath($zip),
     [IO.Compression.CompressionLevel]::Optimal, $true)

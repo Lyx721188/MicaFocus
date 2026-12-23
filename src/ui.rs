@@ -11,6 +11,7 @@ use naui_winui3::{
         Dispatching::{DispatcherQueue, DispatcherQueueTimer},
         Windowing::{AppWindow, AppWindowClosingEventArgs},
         Xaml::{
+            Automation::AutomationProperties,
             Controls::{
                 Button, CheckBox, ComboBox, FontIcon, Grid, NumberBox,
                 NumberBoxValueChangedEventArgs, Primitives::ToggleButton, ProgressBar,
@@ -95,7 +96,11 @@ pub fn launch(test: bool) -> Result<()> {
     let hwnd = unsafe { window.cast::<IWindowNative>()?.WindowHandle()?.0 };
     desktop::setup(hwnd)?;
     let root = XamlReader::Load(&HSTRING::from(include_str!("Main.xaml")))?.cast::<Grid>()?;
+    // WinUI owns non-client hit testing and the caption buttons. Only the
+    // non-interactive strip is draggable, so scrolling and search stay local.
+    window.SetExtendsContentIntoTitleBar(true)?;
     window.SetContent(&root)?;
+    window.SetTitleBar(&find::<Grid>(&root, "Caption")?)?;
     let ticker = DispatcherQueue::GetForCurrentThread()?.CreateTimer()?;
     ticker.SetIsRepeating(true)?;
     ticker.SetInterval(TimeSpan {
@@ -139,14 +144,12 @@ pub fn launch(test: bool) -> Result<()> {
             Ok(())
         }),
     )?;
+    ui.window.Activate()?;
     if test {
-        ui.window.Activate()?;
         ui.smoke_test = Some(smoke::Probe::new(hwnd)?);
         ui.ticker.SetInterval(TimeSpan {
             Duration: 14_000_000,
         })?;
-    } else {
-        ui.window.Activate()?;
     }
     ui.ticker.Start()?;
     STATE.with(|slot| slot.replace(Some(ui)));
@@ -325,11 +328,9 @@ impl Controller {
         } else if self.write_error {
             "无法写入配置，本次更改可能在重启后丢失。"
         } else if let Some(watch) = &self.watch {
-            if watch.hotkey {
-                "按 Ctrl + Alt + Q 可立即结束本次专注，也可以关闭 MicaFocus。"
-            } else {
-                "快捷键已被占用。请点击「结束专注」或关闭 MicaFocus。"
-            }
+            watch
+                .hotkey
+                .unwrap_or("快捷键已被占用。请点击「结束专注」或关闭 MicaFocus。")
         } else {
             "专注期间将遮挡白名单外的普通应用窗口。任务栏、任务管理器和 MicaFocus 始终可用。"
         };
@@ -443,6 +444,7 @@ impl Controller {
                 .to_string();
             label("Letter", &first)?;
             label("Name", name)?;
+            AutomationProperties::SetName(&row, &HSTRING::from(name))?;
             label(
                 "Details",
                 if self.running.contains(name) {
@@ -527,13 +529,15 @@ impl Controller {
             self.ticker.SetInterval(TimeSpan {
                 Duration: if active { 2_500_000 } else { 10_000_000 },
             })?;
-            self.text(
-                "Action",
-                if active {
-                    "结束专注"
-                } else {
-                    "开始专注"
-                },
+            let action = if active {
+                "结束专注"
+            } else {
+                "开始专注"
+            };
+            self.text("Action", action)?;
+            AutomationProperties::SetName(
+                &self.control::<Button>("Toggle")?,
+                &HSTRING::from(action),
             )?;
             self.control::<FontIcon>("PlayIcon")?
                 .SetGlyph(&HSTRING::from(if active { "\u{E71A}" } else { "\u{E768}" }))?;
