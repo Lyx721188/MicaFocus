@@ -15,16 +15,7 @@
     <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" HorizontalScrollMode="Disabled" VerticalScrollBarVisibility="Auto">
         <Grid MinWidth="816" MaxWidth="1100" Padding="26,18,26,18" RowSpacing="17">
             <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-            <Grid>
-                <TextBlock Text="专注空间" FontSize="27" FontWeight="SemiBold"/>
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Spacing="12">
-                    <TextBlock Text="遮罩材质" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                    <ComboBox x:Name="Material" Width="148" AutomationProperties.Name="遮罩材质">
-                        <ComboBoxItem Content="亚克力模糊"/>
-                        <ComboBoxItem Content="云母"/>
-                    </ComboBox>
-                </StackPanel>
-            </Grid>
+            <TextBlock Text="专注空间" FontSize="27" FontWeight="SemiBold"/>
             <Grid Grid.Row="1" ColumnSpacing="18">
                 <Grid.ColumnDefinitions><ColumnDefinition Width="1.26*" MinWidth="422"/><ColumnDefinition Width="*" MinWidth="315"/></Grid.ColumnDefinitions>
                 <StackPanel Spacing="14">

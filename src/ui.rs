@@ -1,6 +1,6 @@
 use crate::{
     app, desktop,
-    session::{Material, Schedule, Settings, Timer, clock_text},
+    session::{Schedule, Settings, Timer, clock_text},
     settings::{self, now},
     shields::Shields,
     smoke,
@@ -13,9 +13,8 @@ use naui_winui3::{
         Xaml::{
             Automation::AutomationProperties,
             Controls::{
-                Button, CheckBox, ComboBox, FontIcon, Grid, NumberBox,
-                NumberBoxValueChangedEventArgs, Primitives::ToggleButton, ProgressBar,
-                SelectionChangedEventHandler, StackPanel, TextBlock, TextBox,
+                Button, CheckBox, FontIcon, Grid, NumberBox, NumberBoxValueChangedEventArgs,
+                Primitives::ToggleButton, ProgressBar, StackPanel, TextBlock, TextBox,
                 TextChangedEventHandler, TimePicker, TimePickerValueChangedEventArgs, ToggleSwitch,
             },
             Markup::XamlReader,
@@ -191,8 +190,6 @@ impl Controller {
     fn initialize(&mut self) -> Result<()> {
         self.control::<NumberBox>("Minutes")?
             .SetValue2(self.settings.minutes.into())?;
-        self.control::<ComboBox>("Material")?
-            .SetSelectedIndex((self.settings.material == Material::Mica) as i32)?;
         let schedule = self.settings.schedule;
         self.control::<ToggleSwitch>("ScheduleOn")?
             .SetIsOn(schedule.enabled)?;
@@ -251,21 +248,6 @@ impl Controller {
                 });
                 Ok(())
             }))?;
-        self.control::<ComboBox>("Material")?.SelectionChanged(
-            &SelectionChangedEventHandler::new(|_, _| {
-                update(|ui| {
-                    ui.settings.material =
-                        if ui.control::<ComboBox>("Material")?.SelectedIndex()? == 1 {
-                            Material::Mica
-                        } else {
-                            Material::Acrylic
-                        };
-                    ui.save()?;
-                    ui.tick()
-                });
-                Ok(())
-            }),
-        )?;
         self.control::<ToggleSwitch>("ScheduleOn")?
             .Toggled(&RoutedEventHandler::new(|_, _| {
                 update(Controller::set_schedule);
@@ -507,15 +489,12 @@ impl Controller {
             self.timer.stop(n, self.settings.schedule);
         }
         let session = self.timer.current(n, self.settings.schedule);
-        if let Some(s) = session {
+        if session.is_some() {
             if self.watch.is_none() {
                 self.watch = Some(desktop::Watch::start(self.hwnd));
             }
-            self.shields.sync(
-                &desktop::windows(false),
-                &self.settings,
-                &clock_text(s.seconds),
-            )?;
+            self.shields
+                .sync(&desktop::windows(false), &self.settings)?;
         } else {
             self.release();
         }

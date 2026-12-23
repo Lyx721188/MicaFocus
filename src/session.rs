@@ -11,20 +11,12 @@ pub struct Now {
     pub uptime_ms: u64,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]
-pub enum Material {
-    #[default]
-    Acrylic,
-    Mica,
-}
-
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(default)]
 pub struct Settings {
     pub minutes: u16,
     pub schedule: Schedule,
     pub allowed: BTreeSet<String>,
-    pub material: Material,
 }
 
 impl Default for Settings {
@@ -33,7 +25,6 @@ impl Default for Settings {
             minutes: 25,
             schedule: Schedule::default(),
             allowed: BTreeSet::new(),
-            material: Material::default(),
         }
     }
 }
@@ -272,6 +263,13 @@ mod tests {
         assert_ne!(exe_name("code.exe"), exe_name("vscode.exe"));
         assert_eq!(exe_name("*.exe"), None);
         assert_eq!(exe_name("edit.exe.lnk"), None);
+    }
+
+    #[test]
+    fn old_material_preference_does_not_reset_other_settings() {
+        let s: Settings = serde_json::from_str(r#"{"material":"Acrylic","minutes":45}"#).unwrap();
+        assert_eq!(s.minutes, 45);
+        assert!(serde_json::to_value(&s).unwrap().get("material").is_none());
     }
 
     #[test]

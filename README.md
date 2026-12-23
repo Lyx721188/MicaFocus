@@ -2,7 +2,7 @@
 
 [![Windows](https://github.com/Lyx721188/MicaFocus/actions/workflows/windows.yml/badge.svg)](https://github.com/Lyx721188/MicaFocus/actions/workflows/windows.yml)
 
-Windows 11 原生专注计时器。专注期间，白名单里的应用可以照常操作，其他普通桌面窗口会被独立的磨砂遮罩覆盖。应用继续在后台运行，结束专注后遮罩自动撤掉。
+Windows 11 原生专注计时器。专注期间，白名单里的应用可以照常操作，其他普通桌面窗口只显示一层原生云母。应用继续在后台运行，结束专注后遮罩自动撤掉。
 
 [下载 Windows x64 便携版](https://github.com/Lyx721188/MicaFocus/releases/latest) · [查看自动构建](https://github.com/Lyx721188/MicaFocus/actions/workflows/windows.yml)
 
@@ -13,17 +13,14 @@ Windows 11 原生专注计时器。专注期间，白名单里的应用可以照
 1. 在 Windows 11 x64 上完整解压 `MicaFocus-win-x64.zip`，运行文件夹内的 `MicaFocus.exe`。请保留旁边的运行库、清单和语言资源。当前版本未签名。
 2. 勾选希望继续使用的应用。可以搜索、刷新正在运行的应用，或通过「添加本地应用」选择一个 `.exe`。白名单按文件名匹配，忽略大小写和路径，同名程序都会放行。
 3. 选择 15、25、45、60 分钟，或输入 1 到 480 之间的分钟数，点击「开始专注」。也可以选择每周重复日期和一个起止时段，打开「定时专注」。结束时间早于开始时间时，计划延续到次日，按开始当天计算。
-4. 最小化 MicaFocus 即可继续工作。计划使用系统本地时间，只在应用运行时生效。白名单和材质可随时更改。加入白名单的窗口会立即解除遮罩。
-5. 点击遮罩上的「返回 MicaFocus」可回到主窗口。点击「结束专注」、按 **Ctrl + Alt + Q** 或直接关闭主窗口可解除限制。如果快捷键已被占用，程序会尝试 **Ctrl + Alt + Shift + Q**，请以窗口底部显示的组合为准。提前结束会跳过本次计划，重启程序会重新判断当前时段。
+4. 最小化 MicaFocus 即可继续工作。计划使用系统本地时间，只在应用运行时生效。可随时从任务栏回到 MicaFocus 查看倒计时或修改白名单。加入白名单的窗口会立即解除遮罩。
+5. 点击「结束专注」、按 **Ctrl + Alt + Q** 或直接关闭主窗口可解除限制。如果快捷键已被占用，程序会尝试 **Ctrl + Alt + Shift + Q**，请以窗口底部显示的组合为准。提前结束会跳过本次计划，重启程序会重新判断当前时段。
 
 手动计时和计划重叠时，倒计时显示两者中较晚的结束时间。设置保存在 `%LOCALAPPDATA%\MicaFocus\settings.json`。首次启动时定时计划关闭，白名单为空。不需要管理员权限，不添加开机启动项。
 
 ## 遮罩与适用范围
 
-主界面采用 WinUI 3 云母背景。遮罩可选两种[微软系统材质](https://learn.microsoft.com/windows/apps/develop/ui/system-backdrops)。
-
-- **亚克力模糊**为默认选项，呈现半透明磨砂效果。系统关闭透明效果、节电或窗口失去焦点时，Windows 可能显示实色背景。
-- **云母**采用系统主题和桌面壁纸取色，遮挡下方应用的内容。
+主界面与沉浸式标题栏共用云母背景。每个受限窗口上只显示 WinUI 3 的 [MicaBackdrop](https://learn.microsoft.com/windows/apps/develop/ui/system-backdrops)，没有文字、按钮、倒计时或额外的着色层。云母根据系统主题和桌面壁纸取色，遮挡下方应用的实际内容。Windows 可在窗口失去焦点、节电或关闭透明效果时显示实色背景。
 
 程序将无边框 WinUI 窗口放在目标窗口正上方，拦住鼠标点击。前台窗口改变时，程序尝试把输入焦点转移到遮罩。若 Windows 拒绝转移，程序会尝试最小化当前受限窗口。此时结束专注后需要从任务栏重新打开它。程序不结束进程、不修改其他应用的启用状态，也不记录键盘输入。
 
@@ -58,4 +55,4 @@ cargo build --locked --release --features portable
 - Rust 通过 [naui-winui3](https://crates.io/crates/naui-winui3) 调用 Windows App SDK。XAML 由程序直接加载，使用系统原生控件。
 - `src/session.rs` 处理计时、跨午夜、计划重叠与提前结束。`src/settings.rs` 负责本地设置。
 - `src/desktop.rs` 通过 Win32 和 DWM 识别窗口、跟踪前台变化、读取可见边界并保持窗口层级。`src/shields.rs` 管理遮罩生命周期。
-- `src/smoke.rs` 检查原生界面布局、遮罩位置、材质切换、白名单放行和释放。
+- `src/smoke.rs` 检查界面布局、纯云母材质、遮罩没有子控件、窗口位置、白名单放行和释放。

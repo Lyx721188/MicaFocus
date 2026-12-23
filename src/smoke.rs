@@ -1,11 +1,6 @@
 //! A bounded integration test. The only mask target is our own disposable HWND.
 //! Never enumerate, read settings, register a global hotkey or target other apps here.
-use crate::{
-    desktop::Target,
-    session::{Material, Settings},
-    shields::Shields,
-    ui::find,
-};
+use crate::{desktop::Target, session::Settings, shields::Shields, ui::find};
 use naui_winui3::Microsoft::UI::Xaml::{
     Application,
     Controls::{Grid, StackPanel, TextBlock},
@@ -56,6 +51,25 @@ impl Probe {
             )
         };
         require(!hwnd.is_null(), "test window creation")?;
+        // None of these high-contrast bars should be visible through Mica.
+        for (x, width) in [(40, 130), (260, 44), (390, 8), (430, 8), (470, 8)] {
+            unsafe {
+                CreateWindowExW(
+                    0,
+                    w!("STATIC"),
+                    w!(""),
+                    WS_CHILD | WS_VISIBLE | 4, /* SS_BLACKRECT */
+                    x,
+                    55,
+                    width,
+                    230,
+                    hwnd,
+                    null_mut(),
+                    null_mut(),
+                    null_mut(),
+                );
+            }
+        }
         let mut rect = RECT::default();
         unsafe {
             GetWindowRect(hwnd, &mut rect);
@@ -75,6 +89,10 @@ impl Probe {
     }
 
     fn check(&self, masks: &Shields) -> Result<()> {
+        require(
+            masks.mica_only(self.target.hwnd)?,
+            "expected Mica without overlay controls",
+        )?;
         let hwnd = masks.handle_for(self.target.hwnd).unwrap_or(null_mut());
         require(
             !hwnd.is_null() && unsafe { IsWindowVisible(hwnd) != 0 },
@@ -135,7 +153,6 @@ impl Probe {
                     );
                     GetWindowRect(target, &mut self.target.rect);
                 }
-                self.settings.material = Material::Mica;
             }
             2 => {
                 self.check(masks)?;
@@ -151,11 +168,11 @@ impl Probe {
             }
             _ => {
                 require(masks.len() == 0, "minimized window still covered")?;
-                println!("PASS WinUI, timer, whitelist, Acrylic, Mica, z-order, resize, release");
+                println!("PASS WinUI, timer, whitelist, Mica only, z-order, resize, release");
                 return Application::Current()?.Exit();
             }
         }
-        masks.sync(std::slice::from_ref(&self.target), &self.settings, "24:59")?;
+        masks.sync(std::slice::from_ref(&self.target), &self.settings)?;
         self.stage += 1;
         Ok(())
     }

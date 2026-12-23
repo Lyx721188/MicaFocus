@@ -1,18 +1,12 @@
 use crate::{
     desktop::{self, Target},
-    session::{Material, Settings},
-    ui::find,
+    session::Settings,
 };
 use naui_winui3::{
     IWindowNative,
     Microsoft::UI::{
         Windowing::{AppWindow, AppWindowClosingEventArgs, OverlappedPresenter},
-        Xaml::{
-            Controls::{Button, Grid, TextBlock},
-            Markup::XamlReader,
-            Media::{MicaBackdrop, SystemBackdrop},
-            RoutedEventHandler, Window,
-        },
+        Xaml::{Controls::Grid, Markup::XamlReader, Media::MicaBackdrop, Window},
     },
 };
 use std::collections::HashMap;
@@ -23,13 +17,12 @@ use windows_sys::Win32::{Foundation::HWND, UI::WindowsAndMessaging::IsWindow};
 struct Shield {
     window: Window,
     hwnd: HWND,
-    label: TextBlock,
-    material: Material,
+    surface: Grid,
     closing: i64,
 }
 
 impl Shield {
-    fn create(material: Material) -> Result<Self> {
+    fn create() -> Result<Self> {
         let window = Window::new()?;
         let build = || -> Result<Self> {
             let app = window.AppWindow()?;
@@ -41,14 +34,11 @@ impl Shield {
             app.SetIsShownInSwitchers(false)?;
             let root =
                 XamlReader::Load(&HSTRING::from(include_str!("Shield.xaml")))?.cast::<Grid>()?;
-            let label = find(&root, "Time")?;
-            find::<Button>(&root, "Return")?.Click(&RoutedEventHandler::new(|_, _| {
-                desktop::show_main();
-                Ok(())
-            }))?;
+            // The transparent Grid receives pointer input. Only the native
+            // Mica backdrop paints this window, including when it is inactive.
+            window.SetSystemBackdrop(&MicaBackdrop::new()?)?;
             window.SetContent(&root)?;
             let hwnd = unsafe { window.cast::<IWindowNative>()?.WindowHandle()?.0 };
-            Self::backdrop(&window, material)?;
             let closing = app.Closing(
                 &TypedEventHandler::<AppWindow, AppWindowClosingEventArgs>::new(|_, args| {
                     if let Some(args) = args.as_ref() {
@@ -61,8 +51,7 @@ impl Shield {
             Ok(Self {
                 window: window.clone(),
                 hwnd,
-                label,
-                material,
+                surface: root,
                 closing,
             })
         };
@@ -71,18 +60,6 @@ impl Shield {
             let _ = window.Close();
         }
         result
-    }
-
-    fn backdrop(window: &Window, material: Material) -> Result<()> {
-        if material == Material::Acrylic {
-            // The projection doesn't expose DesktopAcrylicBackdrop as a Rust class.
-            // Activate the native WinUI type through XAML and use its SystemBackdrop.
-            let xaml = r#"<DesktopAcrylicBackdrop xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"/>"#;
-            let acrylic = XamlReader::Load(&HSTRING::from(xaml))?.cast::<SystemBackdrop>()?;
-            window.SetSystemBackdrop(&acrylic)
-        } else {
-            window.SetSystemBackdrop(&MicaBackdrop::new()?)
-        }
     }
 }
 
@@ -98,7 +75,6 @@ impl Drop for Shield {
 #[derive(Default)]
 pub struct Shields {
     masks: HashMap<HWND, Shield>,
-    time: String,
 }
 
 impl Shields {
@@ -109,29 +85,19 @@ impl Shields {
         self.masks.len()
     }
 
-    pub fn sync(&mut self, targets: &[Target], settings: &Settings, time: &str) -> Result<()> {
+    pub fn sync(&mut self, targets: &[Target], settings: &Settings) -> Result<()> {
         let blocked = |t: &Target| !t.minimized && !settings.allowed.contains(&t.name);
         self.masks.retain(|hwnd, mask| unsafe { IsWindow(mask.hwnd) != 0 } &&
             targets.iter().any(|t| t.hwnd == *hwnd && blocked(t)));
         for target in targets.iter().filter(|t| blocked(t)) {
-            let new = !self.masks.contains_key(&target.hwnd);
-            if new {
-                self.masks
-                    .insert(target.hwnd, Shield::create(settings.material)?);
-            }
-            let mask = self.masks.get_mut(&target.hwnd).unwrap();
-            if mask.material != settings.material {
-                Shield::backdrop(&mask.window, settings.material)?;
-                mask.material = settings.material;
-            }
-            if new || self.time != time {
-                mask.label.SetText(&HSTRING::from(time))?;
-            }
+            let mask = match self.masks.entry(target.hwnd) {
+                std::collections::hash_map::Entry::Occupied(e) => e.into_mut(),
+                std::collections::hash_map::Entry::Vacant(e) => e.insert(Shield::create()?),
+            };
             if !target.cover(mask.hwnd) {
                 self.masks.remove(&target.hwnd);
             }
         }
-        self.time = time.to_owned();
         Ok(())
     }
 
@@ -139,6 +105,15 @@ impl Shields {
         self.masks.get(&target).map(|m| m.hwnd)
     }
     pub fn dimensions(&self, target: HWND) -> Option<f64> {
-        self.masks.get(&target)?.label.ActualWidth().ok()
+        self.masks
+            .get(&target)
+            .map(|m| m.surface.ActualWidth().unwrap_or_default())
+    }
+    pub fn mica_only(&self, target: HWND) -> Result<bool> {
+        let Some(mask) = self.masks.get(&target) else {
+            return Ok(false);
+        };
+        Ok(mask.window.SystemBackdrop()?.cast::<MicaBackdrop>().is_ok()
+            && mask.surface.Children()?.Size()? == 0)
     }
 }
