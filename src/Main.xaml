@@ -1,0 +1,147 @@
+<Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled" HorizontalScrollMode="Disabled" VerticalScrollBarVisibility="Auto">
+        <Grid MinWidth="816" MaxWidth="1100" Padding="26,18,26,18" RowSpacing="17">
+            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+            <Grid>
+                <TextBlock Text="专注空间" FontSize="27" FontWeight="SemiBold"/>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Spacing="12">
+                    <TextBlock Text="遮罩材质" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                    <ComboBox x:Name="Material" Width="148" AutomationProperties.Name="遮罩材质">
+                        <ComboBoxItem Content="亚克力模糊"/>
+                        <ComboBoxItem Content="云母"/>
+                    </ComboBox>
+                </StackPanel>
+            </Grid>
+            <Grid Grid.Row="1" ColumnSpacing="18">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="1.26*" MinWidth="422"/><ColumnDefinition Width="*" MinWidth="315"/></Grid.ColumnDefinitions>
+                <StackPanel Spacing="14">
+                    <Border CornerRadius="14" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                        <StackPanel>
+                            <Grid Height="217" CornerRadius="13,13,0,0">
+                                <Grid.Background>
+                                    <LinearGradientBrush StartPoint="0,0.1" EndPoint="1,0.94">
+                                        <GradientStop Color="#101F40" Offset="0"/>
+                                        <GradientStop Color="#204674" Offset="0.52"/>
+                                        <GradientStop Color="#71CFC2" Offset="1"/>
+                                    </LinearGradientBrush>
+                                </Grid.Background>
+                                <Viewbox Stretch="Fill" IsHitTestVisible="False">
+                                    <Canvas Width="480" Height="202">
+                                        <Ellipse Canvas.Left="286" Canvas.Top="-54" Width="216" Height="216" Fill="#09DBFFF9"/>
+                                        <Ellipse Canvas.Left="323" Canvas.Top="-17" Width="142" Height="142" Fill="#0EDBFFF9"/>
+                                        <Ellipse Canvas.Left="346" Canvas.Top="6" Width="96" Height="96" Fill="#17DBFFF9"/>
+                                        <Ellipse Canvas.Left="363" Canvas.Top="23" Width="62" Height="62" Fill="#FFDBFBEC"/>
+                                        <Path Fill="#FFD5F4F2" Data="M280,30 l1.5,4 4,1 -4,1 -1.5,4 -1,-4 -4,-1 4,-1 Z M336,61 l1,3 3,1 -3,1 -1,3 -1,-3 -3,-1 3,-1 Z M227,68 h2 v2 h-2 Z M304,16 h2 v2 h-2 Z M320,47 h2 v2 h-2 Z M452,23 h2 v2 h-2 Z M251,22 h2 v2 h-2 Z M308,82 h2 v2 h-2 Z M208,40 h2 v2 h-2 Z"/>
+                                        <Path Fill="#638FAD" Data="M170,155 L243,123 268,123 314,98 336,104 367,88 393,99 433,77 480,73 V203 H170 Z"/>
+                                        <Path Fill="#376C89" Data="M130,174 L205,140 235,145 309,114 329,113 384,92 403,95 422,87 446,90 480,70 V203 H130 Z"/>
+                                        <Path Fill="#26506F" Data="M0,129 L74,114 108,127 143,122 214,136 240,132 303,122 321,126 360,120 409,132 471,115 480,114 V203 H0 Z"/>
+                                        <Path Data="M0,136 H480 V203 H0 Z">
+                                            <Path.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#528794" Offset="0"/><GradientStop Color="#173552" Offset="1"/></LinearGradientBrush></Path.Fill>
+                                        </Path>
+                                        <Path Fill="#ACE4D8" Data="M345,137 H436 L387,139 Z M365,141 H411 L391,142 Z M379,144 H420 L402,145 Z M356,147 H403 L387,148 Z M381,151 H413 L400,152 Z M372,154 H399 L394,155 Z M385,159 H403 L392,160 Z"/>
+                                        <Path Fill="#173A58" Data="M0,125 L81,113 140,120 189,139 302,151 236,153 289,159 148,194 0,192 Z M480,107 L462,115 451,131 421,139 H480 Z"/>
+                                        <Path Fill="#0C253F" Data="M0,137 L62,135 152,151 225,178 320,186 381,181 434,163 465,151 480,144 V203 H0 Z M453,166 V124 L445,142 H449 L442,152 H447 L438,164 Z M468,159 V109 L461,126 H465 L456,139 H462 L450,155 Z M478,163 V100 L469,122 H473 L462,140 H470 L460,160 Z"/>
+                                    </Canvas>
+                                </Viewbox>
+                                <Grid>
+                                    <Grid.Background>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="#CC102440" Offset="0"/><GradientStop Color="#00102440" Offset="0.72"/></LinearGradientBrush>
+                                    </Grid.Background>
+                                </Grid>
+                                <StackPanel Margin="24,22,18,16" Spacing="3">
+                                    <StackPanel Orientation="Horizontal" Spacing="9">
+                                        <Ellipse Width="8" Height="8" Fill="#95EAD5"/>
+                                        <TextBlock x:Name="Status" Text="准备专注" Foreground="#E1F6F6" FontSize="15" FontWeight="SemiBold"/>
+                                    </StackPanel>
+                                    <TextBlock x:Name="Clock" Text="25:00" FontSize="60" Foreground="White" FontFamily="Segoe UI Variable Display" FontWeight="SemiBold"/>
+                                    <TextBlock x:Name="Summary" Foreground="#D2E6F4" FontSize="13"/>
+                                </StackPanel>
+                                <ProgressBar x:Name="Progress" Margin="24,0,24,18" VerticalAlignment="Bottom" Maximum="100" Value="0" Background="#42FFFFFF" Foreground="#95EAD5"/>
+                            </Grid>
+                            <StackPanel Margin="18,15,18,18" Spacing="13">
+                                <Grid>
+                                    <StackPanel x:Name="Presets" Orientation="Horizontal" VerticalAlignment="Center" Spacing="6">
+                                        <Button x:Name="M15" Content="15" Width="44"/>
+                                        <Button x:Name="M25" Content="25" Width="44"/>
+                                        <Button x:Name="M45" Content="45" Width="44"/>
+                                        <Button x:Name="M60" Content="60" Width="44"/>
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Spacing="8">
+                                        <NumberBox x:Name="Minutes" Width="122" Minimum="1" Maximum="480" SmallChange="1" SpinButtonPlacementMode="Inline" AutomationProperties.Name="专注分钟数"/>
+                                        <TextBlock VerticalAlignment="Center" Text="分钟"/>
+                                    </StackPanel>
+                                </Grid>
+                                <Button x:Name="Toggle" HorizontalAlignment="Stretch" Height="42" Style="{ThemeResource AccentButtonStyle}">
+                                    <StackPanel Orientation="Horizontal" Spacing="10">
+                                        <FontIcon x:Name="PlayIcon" FontSize="15" Glyph="&#xE768;"/>
+                                        <TextBlock x:Name="Action" Text="开始专注" FontWeight="SemiBold"/>
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                    <Grid CornerRadius="12" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                          BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" Padding="19,13,19,14">
+                        <StackPanel Spacing="14">
+                            <Grid>
+                                <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                                    <FontIcon Glyph="&#xE787;" FontSize="17"/>
+                                    <TextBlock Text="定时专注" FontSize="17" FontWeight="SemiBold"/>
+                                </StackPanel>
+                                <ToggleSwitch x:Name="ScheduleOn" HorizontalAlignment="Right" OnContent="已开启" OffContent="已关闭" MinWidth="0" AutomationProperties.Name="定时专注"/>
+                            </Grid>
+                            <Grid ColumnSpacing="8">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <TimePicker x:Name="Start" ClockIdentifier="24HourClock" MinWidth="0" HorizontalAlignment="Stretch" AutomationProperties.Name="开始时间"/>
+                                <TextBlock Grid.Column="1" Text="至" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                                <TimePicker Grid.Column="2" x:Name="End" ClockIdentifier="24HourClock" MinWidth="0" HorizontalAlignment="Stretch" AutomationProperties.Name="结束时间"/>
+                            </Grid>
+                            <Grid ColumnSpacing="6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/>
+                                </Grid.ColumnDefinitions>
+                                <ToggleButton x:Name="D0" Content="一" HorizontalAlignment="Stretch"/>
+                                <ToggleButton x:Name="D1" Grid.Column="1" Content="二" HorizontalAlignment="Stretch"/>
+                                <ToggleButton x:Name="D2" Grid.Column="2" Content="三" HorizontalAlignment="Stretch"/>
+                                <ToggleButton x:Name="D3" Grid.Column="3" Content="四" HorizontalAlignment="Stretch"/>
+                                <ToggleButton x:Name="D4" Grid.Column="4" Content="五" HorizontalAlignment="Stretch"/>
+                                <ToggleButton x:Name="D5" Grid.Column="5" Content="六" HorizontalAlignment="Stretch"/>
+                                <ToggleButton x:Name="D6" Grid.Column="6" Content="日" HorizontalAlignment="Stretch"/>
+                            </Grid>
+                            <TextBlock x:Name="ScheduleHint" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+                <Grid Grid.Column="1" CornerRadius="14" Padding="18,18,18,14" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                      BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" RowSpacing="12">
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                    <Grid>
+                        <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                            <FontIcon Glyph="&#xE73A;" FontSize="17"/>
+                            <TextBlock Text="应用白名单" FontSize="18" FontWeight="SemiBold"/>
+                        </StackPanel>
+                        <Button x:Name="Refresh" HorizontalAlignment="Right" ToolTipService.ToolTip="刷新运行中的应用" AutomationProperties.Name="刷新应用">
+                            <FontIcon Glyph="&#xE72C;" FontSize="15"/>
+                        </Button>
+                    </Grid>
+                    <TextBlock Grid.Row="1" x:Name="AllowedCount" FontSize="13" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"/>
+                    <TextBox Grid.Row="2" x:Name="Search" PlaceholderText="搜索应用或 .exe 文件名" AutomationProperties.Name="搜索应用"/>
+                    <Grid Grid.Row="3" Height="345" VerticalAlignment="Stretch">
+                        <ScrollViewer VerticalScrollMode="Auto" VerticalScrollBarVisibility="Auto">
+                            <StackPanel x:Name="Apps" Spacing="2" Margin="0,0,10,0"/>
+                        </ScrollViewer>
+                        <TextBlock x:Name="Empty" Visibility="Collapsed" VerticalAlignment="Center" HorizontalAlignment="Center" Text="没有匹配的应用" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                    </Grid>
+                    <Button x:Name="Browse" Grid.Row="4" HorizontalAlignment="Stretch" Height="37">
+                        <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE710;" FontSize="14"/><TextBlock Text="添加本地应用"/></StackPanel>
+                    </Button>
+                </Grid>
+            </Grid>
+            <Grid Grid.Row="2">
+                <TextBlock x:Name="Hint" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"/>
+            </Grid>
+        </Grid>
+    </ScrollViewer>
+</Grid>

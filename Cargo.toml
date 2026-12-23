@@ -1,0 +1,48 @@
+[package]
+name = "micafocus"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+publish = false
+description = "A native Windows 11 focus timer with per-window frosted shields"
+repository = "https://github.com/Lyx721188/MicaFocus"
+
+[features]
+portable = ["naui-winui3/self-contained"]
+
+[dependencies]
+naui-winui3 = "=0.21.0"
+windows-core = "0.62"
+windows = { version = "0.62", features = ["Foundation"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[dependencies.windows-sys]
+version = "0.61"
+features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Dwm",
+    "Win32_Graphics_Gdi",
+    "Win32_Security",
+    "Win32_Storage_FileSystem",
+    "Win32_System_LibraryLoader",
+    "Win32_System_SystemInformation",
+    "Win32_System_Threading",
+    "Win32_UI_Accessibility",
+    "Win32_UI_Controls",
+    "Win32_UI_Controls_Dialogs",
+    "Win32_UI_HiDpi",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+]
+
+[build-dependencies]
+winresource = "0.1"
+
+[profile.dev]
+debug = 0
+
+[profile.release]
+strip = "symbols"
+opt-level = "s"

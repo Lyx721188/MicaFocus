@@ -1,0 +1,14 @@
+<CheckBox xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+          xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+          HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="8,6">
+    <Grid ColumnSpacing="10">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+        <Border Width="34" Height="34" CornerRadius="8" Background="{ThemeResource AccentFillColorSecondaryBrush}">
+            <TextBlock x:Name="Letter" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}"/>
+        </Border>
+        <StackPanel Grid.Column="1">
+            <TextBlock x:Name="Name" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+            <TextBlock x:Name="Details" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis"/>
+        </StackPanel>
+    </Grid>
+</CheckBox>
